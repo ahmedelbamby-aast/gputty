@@ -96,4 +96,9 @@ class PosixTests(unittest.IsolatedAsyncioTestCase):
             detached = await asyncio.wait_for(common.interact(chunks.append, Mock(), pump), 3)
         self.assertTrue(detached)
         self.assertEqual(b"".join(chunks), b"hello\r")
-        self.assertEqual(termios.tcgetattr(slave), old)
+        restored = termios.tcgetattr(slave)
+        if sys.platform == "darwin":
+            # Darwin sets PENDIN on return to canonical input until the next read.
+            for attrs in (old, restored):
+                attrs[3] &= ~termios.PENDIN
+        self.assertEqual(restored, old)
